@@ -29,11 +29,10 @@ CHAINS = {
 
 
 def fetch_contract_source(address: str, chain: str = "eth") -> str | None:
-    base = BLOCKSCOUT_API_TEMPLATE.format(chain=CHAINS.get(chain, chain), address=address)
-    url = base + "?fields=source_code,compiler_version,name"
+    url = BLOCKSCOUT_API_TEMPLATE.format(chain=CHAINS.get(chain, chain), address=address)
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
     try:
-        with urllib.request.urlopen(req, timeout=15) as resp:
+        with urllib.request.urlopen(req, timeout=30) as resp:
             data = json.loads(resp.read())
             source = data.get("source_code", None)
             if source:
@@ -42,7 +41,7 @@ def fetch_contract_source(address: str, chain: str = "eth") -> str | None:
             return None
     except urllib.error.HTTPError as e:
         print(f"Blockscout ({chain}) returned HTTP {e.code}: {e.reason}")
-        print("Tip: try a different chain with --chain (e.g. --chain base) or use Etherscan with an API key.")
+        print("Tip: use --chain gnosis, base, polygon, etc. or verify the address is correct.")
         return None
     except Exception as e:
         print(f"Error fetching from Blockscout ({chain}): {e}")
@@ -84,8 +83,8 @@ def main():
 
     print(f"Found {len(findings)} potential risk(s):\n")
     for f in findings:
-        icon = "⚠️" if "timelock" not in f["pattern"].lower() else "✅"
-        print(f"  {icon} {f['description']} ({f['occurrences']} occurrence(s))")
+        tag = "[TIMELOCK]" if "timelock" in f["pattern"].lower() else "[DANGER]"
+        print(f"  {tag} {f['description']} ({f['occurrences']} occurrence(s))")
 
 
 if __name__ == "__main__":
